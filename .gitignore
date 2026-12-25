@@ -1,0 +1,10 @@
+# Build directory (CMake output & compiled binaries)
+build/
+
+# VS Code personal settings (optional - remove if you want to share them)
+.vscode/
+
+# OS / editor clutter
+.DS_Store
+*.swp
+*~

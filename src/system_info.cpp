@@ -1,0 +1,80 @@
+#include "system_info.hpp"
+#include <fstream> 
+#include <string>
+#include <sstream>
+
+struct CPU_stats {
+    std::string cpu;
+    unsigned long long user = 0;
+    unsigned long long nice = 0;
+    unsigned long long system = 0;
+    unsigned long long idle = 0;
+    unsigned long long iowait = 0;
+    unsigned long long irq = 0;
+    unsigned long long softirq = 0;
+    unsigned long long steal = 0;
+    unsigned long long guest = 0;
+};
+
+unsigned long long sum_CPU_stats(const CPU_stats& stats) {
+    unsigned long long sum = 0;
+    sum += stats.user;
+    sum += stats.nice;
+    sum += stats.system;
+    sum += stats.idle;
+    sum += stats.iowait;
+    sum += stats.irq;
+    sum += stats.softirq;
+    sum += stats.steal;
+
+    return sum;
+}
+
+void read_CPU_stats(const std::string& stat_text, CPU_stats& stats) {
+    std::istringstream stream(stat_text);
+    stream >> stats.cpu >> stats.user >> 
+        stats.nice >> stats.system >> 
+        stats.idle >> stats.iowait >> 
+        stats.irq >> stats.softirq >> 
+        stats.steal >> stats.guest;
+}
+
+SystemInfo::SystemInfo()
+{
+    getCpuUsage();
+}
+
+double SystemInfo::getCpuUsage()
+{
+    std::string stat_text;
+    std::ifstream stat_file("/proc/stat");
+    
+    if (!stat_file) return 0.0;
+    
+    std::getline(stat_file, stat_text);
+
+    CPU_stats stats;
+    read_CPU_stats(stat_text, stats);
+
+    unsigned long long current_total = sum_CPU_stats(stats);
+    unsigned long long current_idle = stats.idle + stats.iowait;
+
+    if (!has_prev_) {
+        prev_total_ = current_total;
+        prev_idle_ = current_idle;
+        has_prev_ = true;
+        return 0.0;
+    }
+
+    unsigned long long total_diff = current_total - prev_total_;
+    unsigned long long idle_diff = current_idle - prev_idle_;
+
+    prev_total_ = current_total;
+    prev_idle_ = current_idle;
+
+    if (total_diff == 0) {
+        return 0.0;
+    }
+
+    return 100.0 * (1.0 - (static_cast<double>(idle_diff) / total_diff));
+}
