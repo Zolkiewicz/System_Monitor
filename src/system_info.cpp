@@ -16,6 +16,8 @@ struct CPU_stats {
     unsigned long long guest = 0;
 };
 
+/*** Internal types & helpers ***/
+
 unsigned long long sum_CPU_stats(const CPU_stats& stats) {
     unsigned long long sum = 0;
     sum += stats.user;
@@ -38,6 +40,8 @@ void read_CPU_stats(const std::string& stat_text, CPU_stats& stats) {
         stats.irq >> stats.softirq >> 
         stats.steal >> stats.guest;
 }
+
+/*** SystemInfo implementation ***/
 
 SystemInfo::SystemInfo()
 {
@@ -77,4 +81,25 @@ double SystemInfo::getCpuUsage()
     }
 
     return 100.0 * (1.0 - (static_cast<double>(idle_diff) / total_diff));
+}
+
+double SystemInfo::getRamUsage()
+{
+    std::string stat_text;
+    std::ifstream stat_file("/proc/meminfo");
+
+    if (!stat_file) return 0.0;
+
+    std::string buffer;
+    double stats[3] = {0.0, 0.0, 0.0};
+
+    for (int i = 0; i < 3; i++) {
+        std::getline(stat_file, stat_text);
+        std::istringstream stream(stat_text);
+        stream >> buffer >> stats[i];
+    }
+
+    // stats[0] = MemTotal, stats[2] = MemAvailable
+    if (stats[0] == 0.0) return 0.0;
+    return 100.0 * (stats[0] - stats[2]) / stats[0];
 }
