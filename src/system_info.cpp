@@ -2,6 +2,8 @@
 #include <fstream> 
 #include <string>
 #include <sstream>
+#include <iomanip>
+#include <limits>
 
 struct CPU_stats {
     std::string cpu;
@@ -53,7 +55,7 @@ double SystemInfo::getCpuUsage()
     std::string stat_text;
     std::ifstream stat_file("/proc/stat");
     
-    if (!stat_file) return 0.0;
+    if (!stat_file) return std::numeric_limits<double>::quiet_NaN();
     
     std::getline(stat_file, stat_text);
 
@@ -88,7 +90,7 @@ double SystemInfo::getRamUsage()
     std::string stat_text;
     std::ifstream stat_file("/proc/meminfo");
 
-    if (!stat_file) return 0.0;
+    if (!stat_file) return std::numeric_limits<double>::quiet_NaN();
 
     std::string buffer;
     double stats[3] = {0.0, 0.0, 0.0};
@@ -100,19 +102,41 @@ double SystemInfo::getRamUsage()
     }
 
     // stats[0] = MemTotal, stats[2] = MemAvailable
-    if (stats[0] == 0.0) return 0.0;
+    if (stats[0] == 0.0) return std::numeric_limits<double>::quiet_NaN();
     return 100.0 * (stats[0] - stats[2]) / stats[0];
 }
 
 double SystemInfo::getTemperature()
 {
-    std::string temp_text;
     std::ifstream temp_file("/sys/class/thermal/thermal_zone0/temp");
 
-    if (!temp_file) return 0.0;
+    if (!temp_file) return std::numeric_limits<double>::quiet_NaN();
     double temp_millic = 0.0;
     if (!(temp_file >> temp_millic)) {
-        return 0.0;
+        return std::numeric_limits<double>::quiet_NaN();
     }
     return temp_millic / 1000.0;
+}
+
+std::string SystemInfo::getUptime()
+{
+    // 00d 00h 00m
+    std::ifstream uptime_file("/proc/uptime");
+
+    if (!uptime_file) return "";
+    double uptime_sec = 0.0;
+    if (!(uptime_file >> uptime_sec)) return "";
+
+    long long total_minutes = static_cast<long long>(uptime_sec) / 60;
+    long long days = total_minutes / (60 * 24);
+    long long hours = (total_minutes % (60 * 24)) / 60;
+    long long minutes = total_minutes % 60;
+
+    std::ostringstream out;
+    out << std::setfill('0')
+        << std::setw(2) << days << "d "
+        << std::setw(2) << hours << "h "
+        << std::setw(2) << minutes << "m";
+
+    return out.str();
 }
