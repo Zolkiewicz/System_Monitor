@@ -103,3 +103,16 @@ double SystemInfo::getRamUsage()
     if (stats[0] == 0.0) return 0.0;
     return 100.0 * (stats[0] - stats[2]) / stats[0];
 }
+
+double SystemInfo::getTemperature()
+{
+    std::string temp_text;
+    std::ifstream temp_file("/sys/class/thermal/thermal_zone0/temp");
+
+    if (!temp_file) return 0.0;
+    double temp_millic = 0.0;
+    if (!(temp_file >> temp_millic)) {
+        return 0.0;
+    }
+    return temp_millic / 1000.0;
+}
